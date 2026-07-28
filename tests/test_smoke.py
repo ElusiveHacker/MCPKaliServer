@@ -75,3 +75,28 @@ def test_script_encoding_roundtrip():
     script = "echo 'hello';\nid\n"
     encoded = base64.b64encode(script.encode()).decode()
     assert base64.b64decode(encoded).decode() == script
+
+
+def test_install_tool_registered():
+    cfg = load_config()
+    mcp = build_server(cfg)
+    names = {t.name for t in asyncio.run(mcp.list_tools())}
+    assert "install_kali_tools" in names
+
+
+def test_installer_script_builder():
+    from mcp_kali_server.installer import COMPONENTS, build_install_script
+
+    full = build_install_script("all")
+    for token in ("nmap", "nuclei", "scoutsuite", "cloud_enum", "awscli"):
+        assert token in full
+
+    apt_only = build_install_script("apt")
+    assert "nmap" in apt_only
+    assert "go install" not in apt_only  # 'go' component excluded
+
+    # subset selection preserves canonical order and dedupes
+    assert set(COMPONENTS) >= {"apt", "go", "cloud", "cloudenum", "aws"}
+
+    with pytest.raises(ValueError):
+        build_install_script("does-not-exist")
