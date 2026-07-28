@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Local config & secrets (NEVER commit these)
+config.yaml
+config.yml
+config.local.yaml
+.env
+*.pem
+*.key
+*.crt
+*.pub
+!*-cert.pub.example
+id_*
+known_hosts
+certs/
+secrets/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
