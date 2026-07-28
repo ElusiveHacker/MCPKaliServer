@@ -1,0 +1,83 @@
+# =============================================================================
+# MCP Kali Server - example configuration
+# =============================================================================
+# Copy this file to `config.yaml` and edit it, then start the server with:
+#     mcp-kali-server --config config.yaml
+#
+# Every value can also be overridden with an environment variable (see .env.example),
+# which is the recommended way to supply secrets. Env vars win over this file.
+# =============================================================================
+
+server_name: mcp-kali-server
+
+# Transport used to expose the MCP server to the LLM client:
+#   stdio           -> local, spawned by the client (Claude Desktop / Claude Code). Most common.
+#   streamable-http -> networked; combine with the `http.tls_*` options for TLS / mTLS.
+transport: stdio
+
+# Liveness / heartbeat
+heartbeat_interval: 120   # seconds between heartbeats (spec: every 2 minutes)
+
+# Command execution defaults
+command_timeout: 300      # per-command timeout in seconds
+max_output_bytes: 100000  # stdout is truncated to this many bytes before returning
+
+# Safety controls -------------------------------------------------------------
+# When true the exploitation-phase tools are callable. Set to false for
+# recon/enumeration-only engagements.
+allow_exploitation: true
+
+# Engagement scope allow-list. When non-empty, every tool that takes a target
+# validates the target host against this list and refuses out-of-scope requests.
+# Entries may be:
+#   - an exact host or IP        (app.example.com, 203.0.113.10)
+#   - a wildcard domain          (*.example.com  or  .example.com)
+#   - a CIDR range               (203.0.113.0/24, 10.0.0.0/8)
+# Leave empty ([]) to disable scope enforcement (NOT recommended for real engagements).
+scope: []
+  # - "*.example.com"
+  # - "203.0.113.0/24"
+
+# -----------------------------------------------------------------------------
+# SSH connection to the Kali host
+# -----------------------------------------------------------------------------
+ssh:
+  host: 10.0.0.10
+  port: 22
+  username: kali
+
+  # --- Public-key / certificate authentication (recommended) ---
+  # Path to the client private key on the machine running THIS MCP server.
+  private_key: ~/.ssh/id_ed25519
+  # Optional OpenSSH *user certificate* signed by your SSH CA. When set, the
+  # server authenticates with the certificate instead of a bare public key.
+  # Generate with scripts/gen_ssh_cert.sh (see README).
+  certificate: ~/.ssh/id_ed25519-cert.pub
+  # Passphrase for the private key (prefer the MCP_KALI_SSH_PASSPHRASE env var).
+  passphrase: null
+
+  # --- Password authentication (fallback, discouraged) ---
+  password: null
+
+  # --- Host key verification ---
+  # Path to a known_hosts file used to verify the Kali host's key.
+  known_hosts: ~/.ssh/known_hosts
+  # If false, host-key verification is disabled (INSECURE - lab use only).
+  strict_host_key_checking: true
+
+  connect_timeout: 30
+
+# -----------------------------------------------------------------------------
+# HTTP transport options (only used when transport: streamable-http)
+# -----------------------------------------------------------------------------
+http:
+  host: 127.0.0.1
+  port: 8000
+
+  # Server TLS certificate + key. Presenting a cert enables HTTPS.
+  tls_cert: null   # e.g. certs/server.crt
+  tls_key: null    # e.g. certs/server.key
+
+  # Client CA bundle. When set, the server REQUIRES clients to present a
+  # certificate signed by this CA -> mutual TLS (mTLS).
+  tls_client_ca: null   # e.g. certs/ca.crt
