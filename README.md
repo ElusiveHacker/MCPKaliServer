@@ -73,14 +73,18 @@ cd MCPKaliServer
 ./install.sh          # creates .venv, installs the package, copies config.example.yaml -> config.yaml
 ```
 
-Then, on the **Kali host**, install the tooling the server drives:
+Then install the tooling the server drives on the **Kali host**. Two ways:
 
-```bash
-scp scripts/install_kali_tools.sh kali@<kali-host>:
-ssh kali@<kali-host> 'sudo bash install_kali_tools.sh'
-```
+- **From the LLM, over SSH (recommended):** once the server is connected, call the
+  `install_kali_tools` tool (it runs the installer remotely with sudo). Then call
+  `list_available_tools` to confirm.
+- **Manually on the box:**
+  ```bash
+  scp scripts/install_kali_tools.sh kali@<kali-host>:
+  ssh kali@<kali-host> 'sudo bash install_kali_tools.sh'
+  ```
 
-Verify tooling later from the client by calling the `list_available_tools` tool.
+Verify tooling any time from the client by calling the `list_available_tools` tool.
 
 ---
 
@@ -262,6 +266,13 @@ The model will call `health_check` / `list_available_tools`, then the appropriat
 **Health & control**
 `health_check` · `server_status` · `list_available_tools`
 
+**Setup / provisioning**
+`install_kali_tools` — installs/refreshes the required tooling on the Kali host
+over SSH (apt packages, Go/ProjectDiscovery tools, ScoutSuite/Pacu, cloud_enum,
+awscli). Components: `all` or a subset of `apt,go,cloud,cloudenum,aws`. Needs
+sudo on the Kali host (pass `sudo_password`, or configure passwordless sudo).
+Long-running — verify afterwards with `list_available_tools`.
+
 **Generic**
 `execute_command` · `execute_script`
 
@@ -318,9 +329,11 @@ mcp_kali_server/
   ssh_client.py      asyncssh transport (key/cert auth, reconnect)
   guard.py           engagement-scope enforcement
   health.py          health state + 2-minute heartbeat loop
+  installer.py       builds the remote Kali tooling-install script
   server.py          FastMCP assembly, lifespan, health tools
   runtime.py         shared singletons
   tools/
+    setup.py         install_kali_tools
     generic.py       execute_command / execute_script
     recon.py         reconnaissance tools + recon_sweep
     enumeration.py   enumeration tools + enumerate_services
